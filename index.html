@@ -1,0 +1,570 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Portal</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --red: #ff183c;
+  --dark-red: #8c001b;
+  --cyan: #00eaff;
+}
+
+body {
+  background: #030305;
+  color: white;
+  font-family: "Courier New", monospace;
+  min-height: 100vh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+#matrix {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .65;
+}
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%,
+      transparent 15%, #030305 85%),
+    radial-gradient(ellipse at 20% 30%,
+      #70001955, transparent 45%),
+    radial-gradient(ellipse at 85% 80%,
+      #a0002244, transparent 40%);
+  animation: breathe 5s infinite alternate;
+}
+
+.grid-floor {
+  position: fixed;
+  bottom: -45%;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background-image:
+    linear-gradient(#ff003a44 1px, transparent 1px),
+    linear-gradient(90deg, #ff003a44 1px, transparent 1px);
+  background-size: 55px 55px;
+  transform: perspective(350px) rotateX(65deg);
+  animation: gridMove 3s linear infinite;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black);
+}
+
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background: repeating-linear-gradient(
+    transparent 0px,
+    transparent 3px,
+    #0008 4px,
+    #0008 5px
+  );
+  opacity: .45;
+}
+
+.scanlines::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 12%;
+  background: linear-gradient(
+    transparent, #ff003315, transparent
+  );
+  animation: scan 5s linear infinite;
+}
+
+.portal {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  width: min(420px, 80vw);
+  perspective: 1000px;
+}
+
+.rings {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(85vw, 660px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  inset: 0;
+  border: 2px dashed #ff174b77;
+  box-shadow: 0 0 25px #ff003344,
+    inset 0 0 25px #ff003322;
+  animation: rotate 18s linear infinite;
+}
+
+.ring:nth-child(2) {
+  inset: 7%;
+  border: 1px solid #ff174b66;
+  border-left: 5px solid #ff174b;
+  border-right: 5px solid #ff174b;
+  animation: rotate 12s linear infinite reverse;
+}
+
+.ring:nth-child(3) {
+  inset: 14%;
+  border: 3px dotted #ff174b88;
+  animation: rotate 8s linear infinite;
+}
+
+.ring:nth-child(4) {
+  inset: 21%;
+  border: 1px solid #ff174b44;
+  animation: pulse 3s ease-in-out infinite;
+}
+
+.ghost {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(65vw, 460px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: .27;
+  filter: drop-shadow(0 0 25px #ff0033);
+  animation: ghostFloat 5s ease-in-out infinite;
+}
+
+.ghost svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.ghost-eyes {
+  animation: eyes 2.4s infinite;
+}
+
+.btn {
+  --accent: var(--red);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 100px;
+  padding: 20px;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(
+    120deg, #18040aef, #350514ef, #080309ef
+  );
+  border: 2px solid var(--accent);
+  clip-path: polygon(
+    20px 0, 100% 0, 100% calc(100% - 20px),
+    calc(100% - 20px) 100%, 0 100%, 0 20px
+  );
+  box-shadow: inset 0 0 28px #ff003355;
+  transition: transform .25s, background .25s;
+  isolation: isolate;
+  animation: buttonPulse 2.5s infinite alternate;
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    #ffffff55 48%,
+    transparent 60%
+  );
+  transform: translateX(-150%);
+  animation: sweep 3s infinite;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--accent);
+  opacity: .35;
+  pointer-events: none;
+  clip-path: polygon(
+    15px 0, 100% 0, 100% calc(100% - 15px),
+    calc(100% - 15px) 100%, 0 100%, 0 15px
+  );
+}
+
+.btn:hover, .btn:focus-visible {
+  transform: scale(1.08) skew(-2deg);
+  background: #620019;
+  outline: none;
+  animation: glitch .35s infinite;
+}
+
+.btn:active {
+  transform: scale(.96);
+}
+
+.btn span {
+  font-size: clamp(26px, 5vw, 42px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 8px var(--accent),
+    0 0 20px var(--accent),
+    3px 2px 0 var(--accent);
+}
+
+.btn svg {
+  width: 36px;
+  height: 36px;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px var(--accent));
+}
+
+.play {
+  --accent: var(--cyan);
+  background: linear-gradient(
+    120deg, #03151bef, #063541ef, #030a0eef
+  );
+  animation-delay: .6s;
+  box-shadow: inset 0 0 28px #00eaff44;
+}
+
+.play:hover, .play:focus-visible {
+  background: #005061;
+}
+
+.lightning {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #ff0033;
+  opacity: 0;
+  animation: flash 8s infinite;
+}
+
+.particle {
+  position: fixed;
+  bottom: -20px;
+  width: 4px;
+  height: 4px;
+  background: #ff174b;
+  border-radius: 50%;
+  box-shadow: 0 0 10px 3px #ff174b;
+  pointer-events: none;
+  animation: rise linear infinite;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes breathe {
+  to { opacity: .55; }
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.08); opacity: .4; }
+}
+
+@keyframes gridMove {
+  to { background-position: 0 55px; }
+}
+
+@keyframes scan {
+  from { top: -15%; }
+  to { top: 110%; }
+}
+
+@keyframes sweep {
+  45%, 100% { transform: translateX(150%); }
+}
+
+@keyframes ghostFloat {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -54%) scale(1.07);
+  }
+}
+
+@keyframes eyes {
+  0%, 85%, 100% { opacity: 1; }
+  90% { opacity: .15; }
+  94% { opacity: 1; }
+}
+
+@keyframes buttonPulse {
+  from { filter: brightness(.85); }
+  to { filter: brightness(1.3); }
+}
+
+@keyframes glitch {
+  0%, 100% { transform: translate(0) scale(1.06); }
+  25% { transform: translate(-3px, 1px) scale(1.06); }
+  50% { transform: translate(3px, -1px) scale(1.06); }
+  75% { transform: translate(-1px, 2px) scale(1.06); }
+}
+
+@keyframes flash {
+  0%, 92%, 96%, 100% { opacity: 0; }
+  93% { opacity: .12; }
+  94% { opacity: .02; }
+  95% { opacity: .08; }
+}
+
+@keyframes rise {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: .9; }
+  100% {
+    transform: translateY(-110vh) translateX(90px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .btn {
+    min-height: 80px;
+  }
+  .portal {
+    gap: 22px;
+  }
+  .rings {
+    width: 115vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="ambient"></div>
+<div class="grid-floor"></div>
+
+<div class="rings">
+  <div class="ring"></div>
+  <div class="ring"></div>
+  <div class="ring"></div>
+  <div class="ring"></div>
+</div>
+
+<!-- Animated ghost silhouette -->
+<div class="ghost">
+  <svg viewBox="0 0 400 500">
+    <defs>
+      <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff003c"/>
+        <stop offset="55%" stop-color="#490015"/>
+        <stop offset="100%" stop-color="#080005"/>
+      </linearGradient>
+      <radialGradient id="face">
+        <stop offset="0%" stop-color="#26000c"/>
+        <stop offset="100%" stop-color="#000"/>
+      </radialGradient>
+    </defs>
+
+    <path
+      d="M200 15
+         C110 20 85 95 75 190
+         L15 370 L55 355 L35 440
+         L100 405 L115 480 L170 440
+         L200 495 L230 440 L285 480
+         L300 405 L365 440 L345 355
+         L385 370 L325 190
+         C315 95 290 20 200 15Z"
+      fill="url(#hood)"
+      stroke="#ff174b"
+      stroke-width="2"
+    />
+
+    <path
+      d="M200 65
+         C130 65 108 145 125 220
+         Q150 285 200 315
+         Q250 285 275 220
+         C292 145 270 65 200 65Z"
+      fill="url(#face)"
+      stroke="#9d0027"
+      stroke-width="3"
+    />
+
+    <g class="ghost-eyes" fill="#ff174b">
+      <path d="M140 165 L188 185 L174 198 L146 185Z"/>
+      <path d="M260 165 L212 185 L226 198 L254 185Z"/>
+    </g>
+
+    <path
+      d="M200 200 L188 232 L212 232Z"
+      fill="#3c0010"
+    />
+
+    <path
+      d="M163 250 Q200 275 237 250
+         L220 282 L180 282Z"
+      fill="#100006"
+      stroke="#8c001b"
+    />
+
+    <g stroke="#ff174b" stroke-width="2" opacity=".7">
+      <path d="M175 255 L180 270 M190 260 L192 275
+               M210 260 L208 275 M225 255 L220 270"/>
+    </g>
+  </svg>
+</div>
+
+<!-- Only two interactive buttons -->
+<main class="portal">
+
+  <a class="btn"
+     href="https://xdriveup.netlify.app/"
+     target="_blank"
+     rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24">
+      <path d="M2 6h8l2 3h10v11H2z"/>
+      <path d="M2 6V4h8l2 2"/>
+    </svg>
+    <span>X-Drive</span>
+  </a>
+
+  <a class="btn play"
+     href="https://xplayup.netlify.app/"
+     target="_blank"
+     rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24">
+      <path d="M5 2L22 12 5 22Z"/>
+    </svg>
+    <span>X-Play</span>
+  </a>
+
+</main>
+
+<div class="lightning"></div>
+<div class="scanlines"></div>
+
+<script>
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+).matches;
+
+const chars =
+  "01アイウエオカキクケコサシスセソ" +
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@";
+
+const fontSize = 17;
+let drops = [];
+let width, height;
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+
+  drops = Array.from(
+    {length: Math.ceil(width / fontSize)},
+    () => Math.random() * -100
+  );
+}
+
+function drawMatrix() {
+  ctx.fillStyle = "rgba(3, 3, 5, 0.09)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.font = fontSize + "px monospace";
+
+  drops.forEach((y, i) => {
+    const char = chars[
+      Math.floor(Math.random() * chars.length)
+    ];
+
+    ctx.fillStyle =
+      Math.random() > .96 ? "#ffffff" :
+      Math.random() > .8 ? "#ff174b" : "#8b0023";
+
+    ctx.fillText(char, i * fontSize, y * fontSize);
+
+    if (y * fontSize > height && Math.random() > .975) {
+      drops[i] = 0;
+    } else {
+      drops[i] += .65;
+    }
+  });
+}
+
+resize();
+window.addEventListener("resize", resize);
+
+if (!reducedMotion) {
+  setInterval(drawMatrix, 45);
+
+  // Floating cyber embers
+  for (let i = 0; i < 65; i++) {
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.animationDuration =
+      (4 + Math.random() * 8) + "s";
+    p.style.animationDelay =
+      (-Math.random() * 10) + "s";
+
+    const size = 2 + Math.random() * 4;
+    p.style.width = size + "px";
+    p.style.height = size + "px";
+
+    document.body.appendChild(p);
+  }
+
+  // Mouse-reactive holographic rings
+  document.addEventListener("pointermove", e => {
+    const x = (e.clientX / width - .5) * 24;
+    const y = (e.clientY / height - .5) * 24;
+
+    document.querySelector(".rings").style.transform =
+      `translate(calc(-50% + ${x}px),
+                 calc(-50% + ${y}px))`;
+  });
+} else {
+  drawMatrix();
+}
+</script>
+
+</body>
+</html>
